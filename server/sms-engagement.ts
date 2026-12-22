@@ -130,7 +130,7 @@ export async function sendEngagementQuestions(db: DbClient, webinarId: string): 
       eq(webinarRegistrants.confirmationSmsSent, 1),
       sql`${webinarRegistrants.confirmationSmsAt} >= ${windowStart}`,
       // Real-time opt-ins only (webinarjam/zapier/manual). Bulk CSV uploads
-      // carry older consent and no soft-pull data — a fresh upload also lands
+      // carry older consent — a fresh upload also lands
       // inside the 48h window, so without this guard an imported list would
       // get the question en masse.
       sql`${webinarRegistrants.source} != 'csv'`,
@@ -523,9 +523,8 @@ async function processInboundRepliesInner(db: DbClient): Promise<{ processed: nu
         replyText = OTHER_REPLY_MESSAGE;
       }
 
-      // A reply is a sales signal: combine it with the soft-pull qualification
-      // and push the priority to HubSpot so the post-class calls start with
-      // the hottest leads. Never blocks the SMS flow.
+      // A reply is a sales signal: push the priority to HubSpot so the
+      // post-class calls start with the most engaged leads. Never blocks the SMS flow.
       let priority: string | undefined;
       if (parsed.intent !== "stop" && reg.email) {
         const synced = await syncLeadPriorityToHubSpot({

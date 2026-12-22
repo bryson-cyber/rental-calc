@@ -3219,10 +3219,9 @@ export const llcStatePricing = mysqlTable(
 export type LlcStatePricingRecord = typeof llcStatePricing.$inferSelect;
 
 /**
- * Funding Readiness — per-member linkage to the funding system
- * (0percentfunded.com partner API). Only linkage + consent data is stored
- * here; credit data stays in the funding system and is fetched live,
- * never persisted on this platform.
+ * RETIRED (Dec 2026): linkage + consent records from the removed Funding
+ * Readiness soft credit check. Nothing reads or writes this table any more;
+ * it is kept so the stored consent history is not lost. Do not drop it.
  */
 export const fundingConnections = mysqlTable(
   "funding_connections",

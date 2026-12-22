@@ -1186,10 +1186,8 @@ async function startServer() {
   const { registerLlcSampleDocumentRoute } = await import("../llc/sampleDocumentRoute");
   registerLlcSampleDocumentRoute(app);
 
-  // Funding Readiness — streams the member's credit-report PDF from the
-  // funding system (credentials stay server-side)
-  const { registerFundingPdfProxy } = await import("../fundingPdfProxy");
-  registerFundingPdfProxy(app);
+  // Retired credit-report PDF link (bookmarks): send people to the tools
+  app.get("/api/funding/report-pdf", (_req, res) => res.redirect(302, "/?tab=llc"));
 
   // tRPC API
   app.use(

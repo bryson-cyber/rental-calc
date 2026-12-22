@@ -136,7 +136,6 @@ export function ShareToolButton({
   // LeadMagnet's stepMapping, not the visible step labels)
   const getToolName = (step: number): string => {
     const toolNames: Record<number, string> = {
-      0: 'Funding Readiness',
       1: 'Check Regulations',
       2: 'Find a Property',
       3: 'Validate the Deal',

@@ -33,7 +33,13 @@ import {
 import { buildAudienceSnapshot, snapshotProgress } from "../promo/promo-snapshot";
 import { applyTrackedHrefs, buildTrackedPromoContent, getPromoEngagement, openPixelHtml } from "../promo/promo-tracking";
 import { computeStepScheduledAt, zonedCalendarDate } from "../promo/promo-time";
-import { buildPromoUnsubscribeUrl, normalizePromoPhone, renderPromoVars } from "../promo/promo-util";
+import {
+  RETIRED_PARTNER_REASON,
+  buildPromoUnsubscribeUrl,
+  normalizePromoPhone,
+  promotesRetiredPartner,
+  renderPromoVars,
+} from "../promo/promo-util";
 import { PROMO_POSTAL_ADDRESS } from "../promo/promo-content";
 
 const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -54,6 +60,13 @@ async function requireMessage(db: any, messageId: number) {
   const [message] = await db.select().from(promoDripMessages).where(eq(promoDripMessages.id, messageId));
   if (!message) throw new TRPCError({ code: "NOT_FOUND", message: `Message ${messageId} not found` });
   return message;
+}
+
+/** Refuse to create, launch, retry or test-send copy for the shut-down partner. */
+function assertNoRetiredPartner(steps: Array<{ subject?: string | null; body: string }>) {
+  if (steps.some(promotesRetiredPartner)) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: RETIRED_PARTNER_REASON });
+  }
 }
 
 export const promoCampaignRouter = router({
@@ -147,6 +160,7 @@ export const promoCampaignRouter = router({
     if (existing.length > 0) {
       return { campaignId: existing[0].id, created: false };
     }
+    assertNoRetiredPartner(AFFILIATE_ARBITRAGE_STEPS);
 
     const insertRes = await db.insert(promoDripCampaigns).values({
       name: AFFILIATE_ARBITRAGE_CAMPAIGN_NAME,
@@ -236,6 +250,7 @@ export const promoCampaignRouter = router({
       if (message.channel !== "email") {
         throw new TRPCError({ code: "BAD_REQUEST", message: "This step is an SMS step — use Send Test SMS" });
       }
+      assertNoRetiredPartner([message]);
       if (!ENV.appUrl) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "VITE_APP_URL is not configured — unsubscribe links can't be built" });
       }
@@ -282,6 +297,7 @@ export const promoCampaignRouter = router({
       if (message.channel !== "sms") {
         throw new TRPCError({ code: "BAD_REQUEST", message: "This step is an email step — use Send Test Email" });
       }
+      assertNoRetiredPartner([message]);
       const rendered = renderPromoVars(message.body, { firstName: "there" });
       const trackedSms = await buildTrackedPromoContent(db, {
         campaignId: message.campaignId,
@@ -329,6 +345,7 @@ export const promoCampaignRouter = router({
     if (messages.length === 0) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Campaign has no steps" });
     }
+    assertNoRetiredPartner(messages);
 
     const launchAt = new Date();
     const scheduled = messages.map((message: any) => ({
@@ -405,6 +422,7 @@ export const promoCampaignRouter = router({
     if (message.status !== "failed" && message.status !== "cancelled") {
       throw new TRPCError({ code: "BAD_REQUEST", message: `Only failed/cancelled steps can be retried (step is ${message.status})` });
     }
+    assertNoRetiredPartner([message]);
     // Re-open FAILED sends so the retry actually re-attempts them. Sent and
     // skipped rows stay — their claims make re-sends impossible. (Rows failed
     // as "unknown outcome" after a crash may re-send on retry; that tradeoff

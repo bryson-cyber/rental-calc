@@ -746,7 +746,7 @@ export function ComparisonDashboard({ properties, onRemove, mode }: ComparisonDa
                 <div className="flex-1">
                   <p className="font-semibold text-amber-800">Revenue Data Missing</p>
                   <p className="text-sm text-amber-700">
-                    Some properties don't have revenue data yet. Try validating them in Step 5 first to get accurate comparisons.
+                    Some properties don't have revenue data yet. Try validating them in Step 4 first to get accurate comparisons.
                   </p>
                 </div>
               </div>
@@ -764,7 +764,7 @@ export function ComparisonDashboard({ properties, onRemove, mode }: ComparisonDa
                 <div className="flex-1">
                   <p className="font-semibold text-amber-800">No Arbitrage Properties Found</p>
                   <p className="text-sm text-amber-700">
-                    None of your saved properties have monthly rent data. Save rental properties from Step 2 to compare arbitrage deals.
+                    None of your saved properties have monthly rent data. Save rental properties from Step 3 to compare arbitrage deals.
                   </p>
                 </div>
               </div>

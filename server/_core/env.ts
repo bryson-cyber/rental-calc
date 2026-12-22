@@ -29,9 +29,6 @@ export const ENV = {
   googleCalendarServiceAccountJson: process.env.GOOGLE_CALENDAR_SERVICE_ACCOUNT_JSON ?? "",
   googleCalendarImpersonateEmail: process.env.GOOGLE_CALENDAR_IMPERSONATE_EMAIL ?? "",
   devMockApi: process.env.DEV_MOCK_API === "true",
-  // Funding system (0percentfunded.com) partner API — server-side only
-  fundingSystemUrl: process.env.FUNDING_SYSTEM_URL ?? "",
-  fundingSystemApiKey: process.env.FUNDING_SYSTEM_API_KEY ?? "",
   // Shared secret for /api/scheduled/* — lets any external scheduler drive the
   // crons without a Manus session cookie. Empty = header auth disabled.
   cronSecret: process.env.CRON_SECRET ?? "",

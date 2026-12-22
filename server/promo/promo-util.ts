@@ -76,3 +76,13 @@ export function chunk<T>(arr: T[], n: number): T[][] {
   for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
   return out;
 }
+
+/** Partner site that was shut down for good (404). Copy that names it must not send. */
+const RETIRED_PARTNER = /0percentfunded/i;
+export const RETIRED_PARTNER_REASON =
+  "Blocked: this message promotes 0percentfunded.com, which has been shut down, so its links and free funding snapshot no longer work. Update the copy before sending.";
+
+/** True when a promo step still promotes the shut-down partner site. */
+export function promotesRetiredPartner(step: { subject?: string | null; body: string }): boolean {
+  return RETIRED_PARTNER.test(step.subject ?? "") || RETIRED_PARTNER.test(step.body);
+}

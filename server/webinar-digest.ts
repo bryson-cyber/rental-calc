@@ -2,7 +2,7 @@
  * Daily owner digest for the webinar personalization system.
  *
  * One notification a morning answering "is it working?": new registrants,
- * personalization coverage, engagement replies by intent, hot leads to call,
+ * personalization coverage, engagement replies by intent, engaged leads to call,
  * city scans, and STOPs. Sent through the existing owner notification channel.
  *
  * Kill switch: webinar_sms_settings key `daily_digest` = "off".
@@ -65,7 +65,7 @@ export async function maybeSendDailyDigest(db: DbClient): Promise<{ sent: boolea
   let withDeal = 0;
   const replies: Record<string, number> = {};
   let stops = 0;
-  const hotLeads: string[] = [];
+  const callFirst: string[] = [];
   const seenEmails = new Set<string>();
 
   for (const row of recent) {
@@ -84,8 +84,9 @@ export async function maybeSendDailyDigest(db: DbClient): Promise<{ sent: boolea
       const intent = String(e.lastIntent || "other");
       replies[intent] = (replies[intent] ?? 0) + 1;
       if (intent === "stop") stops++;
-      if (e.priority === "hot") {
-        hotLeads.push(`${row.name}${p?.city ? ` (${e.cityOverride?.city || p.city})` : ""} — ${row.email}`);
+      // "warm" (replied YES or a city) is the top tier now; "hot" is only on older rows
+      if (intent !== "stop" && (e.priority === "warm" || e.priority === "hot")) {
+        callFirst.push(`${row.name}${p?.city ? ` (${e.cityOverride?.city || p.city})` : ""} — ${row.email}`);
       }
     }
   }
@@ -110,7 +111,7 @@ export async function maybeSendDailyDigest(db: DbClient): Promise<{ sent: boolea
     `Coverage: ${located} located, ${withDeal} with a claimable deal`,
     `Replies: ${replySummary}${stops > 0 ? ` (⚠ ${stops} STOP)` : ""}`,
     `City scans: ${Number(scannedCities?.cnt ?? 0)}, new deals: ${Number(newDeals?.cnt ?? 0)}`,
-    hotLeads.length > 0 ? `\n🔥 HOT leads to call first:\n${hotLeads.slice(0, 10).map((l) => `• ${l}`).join("\n")}` : `\nNo hot leads in the last 24h.`,
+    callFirst.length > 0 ? `\n🔥 Leads to call first (${callFirst.length}):\n${callFirst.slice(0, 10).map((l) => `• ${l}`).join("\n")}` : `\nNo engaged leads in the last 24h.`,
   ].join("\n");
 
   await notifyOwner({ title: "📊 Webinar Personalization — Daily Digest", content }).catch((err) =>

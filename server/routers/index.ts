@@ -42,5 +42,4 @@ export { promoCampaignRouter } from "./promo-campaign";
 export { leaseReaderRouter } from "./lease-reader";
 export { webinarEnvRouter } from "./webinar-env";
 export { tosRouter } from "./tos";
-export { fundingRouter } from "./funding";
 // export { publicExploreRouter } from "./public-explore"; // Removed - market features

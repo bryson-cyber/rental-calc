@@ -24,7 +24,6 @@ import { HelpSection } from '@/components/HelpSection';
 const InlineEbook = lazy(() => import('@/components/InlineEbook').then(m => ({ default: m.InlineEbook })));
 const AIAdvisorStep = lazy(() => import('@/components/AIAdvisorStep').then(m => ({ default: m.AIAdvisorStep })));
 const RegulationTrackerStep = lazy(() => import('@/components/RegulationTrackerStep').then(m => ({ default: m.RegulationTrackerStep })));
-const FundingReadinessStep = lazy(() => import('@/components/FundingReadinessStep'));
 const PropertyCard = lazy(() => import('@/components/PropertyCard'));
 const CompDataTable = lazy(() => import('@/components/CompDataTable').then(m => ({ default: m.CompDataTable })));
 const HistoricalCharts = lazy(() => import('@/components/HistoricalCharts').then(m => ({ default: m.HistoricalCharts })));
@@ -88,8 +87,7 @@ import {
   Share2,
   FileText,
   Bell,
-  Brain,
-  Banknote
+  Brain
 } from 'lucide-react';
 const MapView = lazy(() => import('@/components/Map').then(m => ({ default: m.MapView })));
 const MapViewContent = lazy(() => import('@/components/MapViewContent').then(m => ({ default: m.MapViewContent })));
@@ -416,7 +414,7 @@ const getMonthAbbr = (dateStr: string): string => {
 // ============================================
 // Note: prove/find/market/advisor/explore are kept in the type for backward compatibility
 // but are NOT included in TAB_ORDER so they never render in the UI
-type TabType = 'ebook' | 'funding' | 'regulations' | 'prove' | 'find' | 'validate' | 'compare' | 'map' | 'advisor' | 'market' | 'opportunity' | 'explore' | 'lease' | 'llc';
+type TabType = 'ebook' | 'regulations' | 'prove' | 'find' | 'validate' | 'compare' | 'map' | 'advisor' | 'market' | 'opportunity' | 'explore' | 'lease' | 'llc';
 
 export default function LeadMagnet() {
   // Report mode
@@ -466,7 +464,7 @@ export default function LeadMagnet() {
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const toolContentRef = useRef<HTMLDivElement>(null);
   // All available tabs (market-level features removed - now BNB Calc property-only)
-  const ALL_TABS: TabType[] = ['ebook', 'llc', 'funding', 'regulations', 'opportunity', 'validate', 'compare', 'map', 'lease'];
+  const ALL_TABS: TabType[] = ['ebook', 'llc', 'regulations', 'opportunity', 'validate', 'compare', 'map', 'lease'];
   const TAB_ORDER: TabType[] = ALL_TABS;
   
   // Swipe handlers for mobile navigation
@@ -726,17 +724,16 @@ export default function LeadMagnet() {
       'ebook': 'ebook',
       'regulations': 'regulations',
       'llc': 'llc',
-      'funding': 'funding',
+      'funding': 'llc',      // Retired credit-check step; old links land on Step 1
     };
     
     // Map step numbers to internal tab names (for HubSpot email deep links)
     // NOTE: these numbers are an EXTERNAL CONTRACT (already-sent HubSpot
     // emails, deal-alert/nurture links, in-app share links) and deliberately
-    // do NOT match the visible step labels, which shifted when Funding
-    // Readiness became the visible Step 1. Funding Readiness is reachable
-    // via ?step=0 or ?tab=funding.
+    // do NOT match the visible step labels. Step 0 was the retired Funding
+    // Readiness (credit check) step; old links to it open Form Your LLC.
     const stepMapping: Record<string, TabType> = {
-      '0': 'funding',        // Business Funding Readiness
+      '0': 'llc',            // Retired Funding Readiness step
       '1': 'regulations',    // Check Regulations
       '2': 'opportunity',    // Find a Property
       '3': 'validate',       // Validate the Deal
@@ -2295,13 +2292,6 @@ export default function LeadMagnet() {
       icon: BookOpen,
       color: "from-violet-500 to-purple-500"
     },
-    funding: {
-      title: "Funding Readiness",
-      subtitle: "Run a soft credit pull and see the funding you can access",
-      job: "Answer: How much capital can I actually get?",
-      icon: Banknote,
-      color: "from-emerald-500 to-teal-500"
-    },
     regulations: {
       title: "Check Regulations",
       subtitle: "See if STRs are allowed in your target market",
@@ -2877,7 +2867,7 @@ export default function LeadMagnet() {
                     />
                   ) : (
                     <ShareToolButton
-                      step={activeTab === 'funding' ? 0 : activeTab === 'regulations' ? 1 : activeTab === 'opportunity' ? 2 : activeTab === 'validate' ? 3 : activeTab === 'compare' ? 4 : activeTab === 'map' ? 5 : activeTab === 'lease' ? 6 : 1}
+                      step={activeTab === 'regulations' ? 1 : activeTab === 'opportunity' ? 2 : activeTab === 'validate' ? 3 : activeTab === 'compare' ? 4 : activeTab === 'map' ? 5 : activeTab === 'lease' ? 6 : 1}
                       city={myProperty?.city || exploreAddress?.split(',')[0]?.trim()}
                       state={myProperty?.state || exploreAddress?.split(',')[1]?.trim()}
                       zipCode={myProperty?.zipCode}
@@ -2913,17 +2903,6 @@ export default function LeadMagnet() {
               </div>
             )}
             
-            {/* ============================================ */}
-            {/* FUNDING READINESS TAB */}
-            {/* ============================================ */}
-            {activeTab === 'funding' && (
-              <div data-tool-panel="funding">
-                <Suspense fallback={<div className="flex items-center justify-center py-12"><div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" /></div>}>
-                <FundingReadinessStep />
-                </Suspense>
-              </div>
-            )}
-
             {/* ============================================ */}
             {/* REGULATIONS TAB */}
             {/* ============================================ */}
@@ -4114,7 +4093,7 @@ export default function LeadMagnet() {
             )}
 
             {/* ============================================ */}
-            {/* LEASE READER TAB (Step 8) */}
+            {/* LEASE READER TAB (Step 7) */}
             {/* ============================================ */}
             {activeTab === 'lease' && (
               <div className="space-y-8" data-tool-panel="lease">

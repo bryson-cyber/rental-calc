@@ -1,5 +1,5 @@
 /**
- * Step 8: Lease Reader & Addendum Maker
+ * Step 7: Lease Reader & Addendum Maker
  * Upload a lease → AI analysis → Generate addendum (PDF + email/text)
  * 
  * DESIGN: Matches Coach Inayah brand palette

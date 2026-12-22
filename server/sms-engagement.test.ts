@@ -54,14 +54,12 @@ describe("buildDealReplyMessage", () => {
 });
 
 describe("computeLeadPriority", () => {
-  it("ranks the ladder: qualified + engaged = hot, either = warm, neither = standard", () => {
-    expect(computeLeadPriority({ qualified: true }, "yes")).toBe("hot");
-    expect(computeLeadPriority({ qualified: true }, "city")).toBe("hot");
-    expect(computeLeadPriority({ qualified: true }, "no")).toBe("warm");
-    expect(computeLeadPriority({ qualified: true }, undefined)).toBe("warm");
-    expect(computeLeadPriority(null, "yes")).toBe("warm");
-    expect(computeLeadPriority(null, "no")).toBe("standard");
-    expect(computeLeadPriority(undefined, undefined)).toBe("standard");
+  it("ranks on engagement alone: a YES or a city = warm, anything else = standard", () => {
+    expect(computeLeadPriority("yes")).toBe("warm");
+    expect(computeLeadPriority("city")).toBe("warm");
+    expect(computeLeadPriority("no")).toBe("standard");
+    expect(computeLeadPriority("other")).toBe("standard");
+    expect(computeLeadPriority(undefined)).toBe("standard");
   });
 });
 

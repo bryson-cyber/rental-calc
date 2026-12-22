@@ -36,7 +36,7 @@ import { notifyOwner } from "../_core/notification";
 import { plainTextToEmailHtml, sendWebinarEmail } from "../hubspot-smtp";
 import { sendSms } from "../routers/webinar-sms";
 import { buildPromoExclusionSets, type PromoExclusionSets } from "./promo-webinar-exclusion";
-import { buildPromoUnsubscribeUrl, chunk, renderPromoVars } from "./promo-util";
+import { RETIRED_PARTNER_REASON, buildPromoUnsubscribeUrl, chunk, promotesRetiredPartner, renderPromoVars } from "./promo-util";
 import { PROMO_POSTAL_ADDRESS } from "./promo-content";
 import { applyTrackedHrefs, buildTrackedPromoContent, openPixelHtml } from "./promo-tracking";
 
@@ -153,6 +153,23 @@ async function processStep(
 ): Promise<{ sent: number; failed: number; skipped: number; deferred: boolean }> {
   const zero = { sent: 0, failed: 0, skipped: 0, deferred: false };
   const now = new Date();
+
+  // Copy for the shut-down partner never sends. The step is held (pending, so
+  // its copy stays editable) with the reason on the dashboard; once the copy is
+  // updated the next tick picks it up.
+  if (promotesRetiredPartner(step)) {
+    if (step.status !== "pending" || step.error !== RETIRED_PARTNER_REASON) {
+      await db
+        .update(promoDripMessages)
+        .set({ status: "pending", claimedAt: null, error: RETIRED_PARTNER_REASON })
+        .where(and(eq(promoDripMessages.id, step.id), inArray(promoDripMessages.status, ["pending", "sending"])));
+      notifyOwner({
+        title: "⏸️ Promo drip step blocked",
+        content: `Step "${step.stepKey}" (campaign "${campaign.name}"): ${RETIRED_PARTNER_REASON}`,
+      }).catch(() => {});
+    }
+    return { ...zero, deferred: true };
+  }
 
   // Claim the step for this tick. A fresh 'sending' claim belongs to a live
   // concurrent tick — leave it alone. A stale one is a dead tick — take over.
