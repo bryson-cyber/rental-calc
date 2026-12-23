@@ -23,7 +23,7 @@ export const ANNUAL_REPORT_DOCUMENT_TYPE = "annual_report";
 export const annualReportDocumentName = (fiscalYear: number) => `Annual report ${fiscalYear}`;
 
 export function isAnnualReportDocument(document: Pick<DoolaDocument, "documentType" | "name">): boolean {
-  return isAnnualReportDocumentType(normalizeDoolaDocumentType(document.documentType)) || isAnnualReportDocumentType(document.documentType);
+  return isAnnualReportDocumentType(normalizeDoolaDocumentType(document.documentType));
 }
 
 /** Pure: pair unlinked filed-report documents with the reports waiting for one. */

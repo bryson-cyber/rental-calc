@@ -35,9 +35,11 @@ function requireDb<T>(db: T | null): T {
  * A filed annual report (2026-10-20). The formation sweep leaves these alone:
  * annualReports/documents.ts mirrors each one under "Annual report <year>",
  * so the vault never holds the same filing twice under two names.
+ * "AnnualReport" on its own is the state's mailed reminder, not a filing
+ * (2026-12-08), so it is NOT matched and reaches the client as a notice.
  */
 export function isAnnualReportDocumentType(documentType: string | null | undefined): boolean {
-  return /annual[\s_-]?report/i.test(documentType ?? "");
+  return /^(annual[\s_-]report|annual[\s_-]?report[\s_-]?filing)$/i.test((documentType ?? "").trim());
 }
 
 /**

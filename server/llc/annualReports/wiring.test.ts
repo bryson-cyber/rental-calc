@@ -124,11 +124,17 @@ describe("filed reports in the vault", () => {
     ({ id: 1, registrationId: 42, userId: 7, fiscalYear: 2026, status: "FILING_COMPLETED", confirmedAt: new Date(), filedDocumentId: null, ...overrides }) as AnnualReportRow;
 
   it("annual report documents are recognized in every spelling", () => {
-    expect(normalizeDoolaDocumentType("AnnualReport")).toBe("annual_report");
-    for (const type of ["annual_report", "ANNUAL_REPORT", "annualreport", "Annual Report"]) expect(isAnnualReportDocumentType(type)).toBe(true);
+    expect(normalizeDoolaDocumentType("AnnualReportFiling")).toBe("annual_report");
+    for (const type of ["annual_report", "ANNUAL_REPORT", "Annual Report", "AnnualReportFiling"]) expect(isAnnualReportDocumentType(type)).toBe(true);
     expect(isAnnualReportDocumentType("articles_of_organization")).toBe(false);
-    expect(isAnnualReportDocument({ documentType: "AnnualReport", name: "x.pdf" })).toBe(true);
+    expect(isAnnualReportDocument({ documentType: "AnnualReportFiling", name: "x.pdf" })).toBe(true);
     expect(annualReportDocumentName(2027)).toBe("Annual report 2027");
+  });
+
+  it("the state's mailed annual report notice is never taken for a filed report", () => {
+    expect(normalizeDoolaDocumentType("AnnualReport")).toBe("annual_report_notice");
+    for (const type of ["annual_report_notice", "AnnualReport", "annualreport", "statenotice"]) expect(isAnnualReportDocumentType(type)).toBe(false);
+    expect(isAnnualReportDocument({ documentType: "AnnualReport", name: "WY 2027 Annual Report.pdf" })).toBe(false);
   });
 
   it("pairs each document with one report: by the year in its name, else the oldest waiting", () => {

@@ -39,6 +39,8 @@ export interface DoolaWebhookEvent {
     actionCode?: string;
     actionName?: string;
     reason?: string;
+    daysUntilRenewal?: number;
+    registeredAgent?: { renewalAt?: string; renewalStatus?: string };
   };
   timestamp?: number;
 }
@@ -88,6 +90,46 @@ async function claimEvent(event: DoolaWebhookEvent, registrationId: number | nul
   }
 }
 
+/** The owner's notice for a registered agent renewal event; null for every other event. Never sent to clients. */
+export function registeredAgentAlert(
+  event: DoolaWebhookEvent,
+  registration: { id: number; legalName: string | null; entitySuffix: string | null },
+): { subject: string; lines: string[] } | null {
+  const company = `${registration.legalName ?? "Unknown"} ${registration.entitySuffix ?? ""}`.replace(/[\r\n]+/g, " ").trim().slice(0, 180);
+  const date = (event.eventPayload?.registeredAgent?.renewalAt ?? "").slice(0, 10) || "the renewal date";
+  const order = `Order #${registration.id}`;
+  switch (event.eventName) {
+    case "company_registered_agent_renewal_upcoming": {
+      const days = event.eventPayload?.daysUntilRenewal;
+      const when = typeof days === "number" ? `in ${days} day${days === 1 ? "" : "s"}` : "soon";
+      return {
+        subject: `Registered agent for ${company} renews ${when}`,
+        lines: [
+          `${order}: the registered agent for ${company} renews on ${date}, and you will be billed for another year.`,
+          ``,
+          `To keep it: do nothing.`,
+          `To stop it: the cancel has to go in before ${date} (New York time). The client must then name a different registered agent with the state, or the company falls out of good standing. Tell the client before you cancel.`,
+        ],
+      };
+    }
+    case "company_registered_agent_renewed":
+      return {
+        subject: `Registered agent renewed for ${company}`,
+        lines: [`${order}: the registered agent for ${company} renewed for another year, and you were billed for it. Next renewal: ${date}.`],
+      };
+    case "company_registered_agent_cancelled":
+      return {
+        subject: `ATTENTION: ${company} no longer has our registered agent`,
+        lines: [
+          `${order}: the registered agent service for ${company} has ended.`,
+          `Every state requires one. Unless the client already named a different agent with the state, this needs fixing now.`,
+        ],
+      };
+    default:
+      return null;
+  }
+}
+
 export async function processDoolaEvent(event: DoolaWebhookEvent): Promise<void> {
   const eventName = event.eventName ?? "";
   const doolaCompanyId = event.eventPayload?.doolaCompanyId;
@@ -116,6 +158,14 @@ export async function processDoolaEvent(event: DoolaWebhookEvent): Promise<void>
 
   const claimed = await claimEvent(event, registration.id);
   if (!claimed) return;
+
+  // Registered agent renewal (2026-12-14): the provider renews each agent it
+  // supplies every year and bills US, so ops hears before, when and if it ends.
+  const renewalAlert = registeredAgentAlert(event, registration);
+  if (renewalAlert) {
+    await sendOpsAlert(renewalAlert).catch(() => {});
+    return;
+  }
 
   if (
     eventName === "company_name_options_required" ||

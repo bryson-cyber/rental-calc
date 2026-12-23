@@ -31,6 +31,7 @@ vi.mock("./requiredActions", () => ({
 import {
   processDoolaEvent,
   registerDoolaWebhook,
+  registeredAgentAlert,
   verifyDoolaSignature,
 } from "./doolaWebhook";
 
@@ -251,5 +252,35 @@ describe("Doola event processing", () => {
       });
       expect(refresh.refreshDoolaRegistrationStatus).toHaveBeenCalledTimes(1);
     }
+  });
+});
+
+describe("registered agent renewal and busy retry (provider changes of December 2026)", () => {
+  const registration = { id: 42, legalName: "Acme Tile", entitySuffix: "LLC" };
+
+  it("tells the owner before a renewal, with the days left and the date", () => {
+    const alert = registeredAgentAlert(
+      { eventName: "company_registered_agent_renewal_upcoming", eventPayload: { daysUntilRenewal: 14, registeredAgent: { renewalAt: "2027-08-14", renewalStatus: "AUTO_RENEW" } } },
+      registration,
+    );
+    expect(alert?.subject).toBe("Registered agent for Acme Tile LLC renews in 14 days");
+    expect(alert?.lines.join(" ")).toContain("renews on 2027-08-14");
+    expect(registeredAgentAlert({ eventName: "company_registered_agent_renewal_upcoming", eventPayload: { daysUntilRenewal: 1 } }, registration)?.subject).toContain("in 1 day");
+  });
+
+  it("covers renewed and ended, survives missing details, and ignores every other event", () => {
+    expect(registeredAgentAlert({ eventName: "company_registered_agent_renewed" }, registration)?.subject).toContain("renewed for Acme Tile LLC");
+    expect(registeredAgentAlert({ eventName: "company_registered_agent_cancelled" }, registration)?.subject).toContain("ATTENTION");
+    expect(registeredAgentAlert({ eventName: "company_registered_agent_transferred" }, registration)).toBeNull();
+    expect(registeredAgentAlert({ eventName: "company_ein_issued" }, registration)).toBeNull();
+  });
+
+  it("sends the owner one alert and never refreshes or changes the filing", async () => {
+    database.getDb.mockResolvedValue(makeFakeDb([{ id: 42, userId: 7, legalName: "Acme Tile", entitySuffix: "LLC", status: "completed" }]));
+    notify.sendOpsAlert.mockClear();
+    refresh.refreshDoolaRegistrationStatus.mockClear();
+    await processDoolaEvent({ eventId: "evt_ra1", eventName: "company_registered_agent_renewal_upcoming", eventPayload: { doolaCompanyId: "dc_1", daysUntilRenewal: 7 } });
+    expect(notify.sendOpsAlert).toHaveBeenCalledTimes(1);
+    expect(refresh.refreshDoolaRegistrationStatus).not.toHaveBeenCalled();
   });
 });

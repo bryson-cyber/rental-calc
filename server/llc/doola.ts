@@ -168,12 +168,32 @@ function isRetryableStatus(status: number): boolean {
  * and error mapping). Exported for the feature clients that live in their
  * own modules (annualReports/provider.ts); nothing client-facing may call it.
  */
-export async function doolaRequest<T>(params: {
+export async function doolaRequest<T>(params: DoolaRequestParams): Promise<{ payload: T; httpStatus: number }> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await sendDoolaRequest<T>(params);
+    } catch (error) {
+      const busy = error instanceof DoolaApiError && error.code === "E_REQUIRED_ACTION_BUSY";
+      if (!busy || attempt >= BUSY_RETRY_DELAYS_MS.length) throw error;
+      await new Promise((resolve) => setTimeout(resolve, BUSY_RETRY_DELAYS_MS[attempt]));
+    }
+  }
+}
+
+interface DoolaRequestParams {
   method: "GET" | "POST";
   path: string;
   body?: unknown;
   idempotencyKey?: string;
-}): Promise<{ payload: T; httpStatus: number }> {
+}
+
+/**
+ * E_REQUIRED_ACTION_BUSY (2026-12-07): another request held the same required
+ * action and NOTHING was written, so repeating even a POST is safe.
+ */
+const BUSY_RETRY_DELAYS_MS = [1_000, 2_500];
+
+async function sendDoolaRequest<T>(params: DoolaRequestParams): Promise<{ payload: T; httpStatus: number }> {
   const config = getDoolaConfig();
   const headers: Record<string, string> = {
     Authorization: config.apiKey,
@@ -233,7 +253,7 @@ export async function doolaRequest<T>(params: {
       message: "The filing service reported an error.",
       httpStatus: response.status,
       code,
-      retryable: isRetryableStatus(response.status),
+      retryable: isRetryableStatus(response.status) || code === "E_REQUIRED_ACTION_BUSY",
       fields: fieldCodes,
     });
   }
@@ -760,7 +780,10 @@ const DOOLA_DOCUMENT_TYPES: Record<string, string> = {
   ArticlesOfOrganization: "articles_of_organization",
   // Filed annual reports (2026-10-20) mirror through annualReports/documents.ts
   // under their own "Annual report <year>" name, never the formation sweep.
-  AnnualReport: "annual_report",
+  AnnualReportFiling: "annual_report",
+  // The state's own reminder that a report is due: scanned mail, not a filing
+  // (provider change of 2026-12-08). It mirrors like any other state notice.
+  AnnualReport: "annual_report_notice",
   EinLetter: "ein_letter",
   OperatingAgreement: "operating_agreement",
   CorporateBylaws: "corporate_bylaws",
