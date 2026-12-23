@@ -56,6 +56,7 @@ import { getDb } from "../db";
 import { and, eq, isNull } from "drizzle-orm";
 import type { LlcStatus } from "../../shared/llc";
 import {
+  listRequiredActionsForRegistration,
   syncDoolaRequiredActionsForCompany,
   syncSignatureRequirementFallback,
 } from "./requiredActions";
@@ -583,6 +584,13 @@ export async function refreshDoolaRegistrationStatus(params: {
     isFormationStatusRegression(currentStatus, nextStatus)
   ) {
     return { refreshed: true, changed: false };
+  }
+  // The provider calls a filing "in progress" while it still waits on the
+  // client. Moving it to processing here undid the Required Actions sync on
+  // every sweep, with an ops alert each time (BuildMyLLC, 2026-12-22).
+  if (currentStatus === "action_required" && nextStatus === "processing") {
+    const actions = await listRequiredActionsForRegistration(params.registrationId);
+    if (actions.some((action) => action.open)) return { refreshed: true, changed: false };
   }
 
   const transition = await transitionLlcStatus({
