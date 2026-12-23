@@ -65,6 +65,9 @@ async function startServer() {
   // before the JSON parser consumes the stream.
   const { registerDoolaWebhook } = await import("../llc/doolaWebhook");
   registerDoolaWebhook(app);
+  // Lets the BuildMyLLC owner portal ask which companies are ours.
+  const { registerSourceRoute } = await import("../llc/sourceRoute");
+  registerSourceRoute(app);
   // Stripe webhooks require raw body for signature verification — must be
   // mounted before the JSON parser consumes the stream.
   const { registerStripeWebhook } = await import("../llc/stripeCheckout");
