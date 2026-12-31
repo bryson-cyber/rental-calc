@@ -24,6 +24,8 @@ interface OfferPriceSuggesterProps {
   loanType?: 'conventional' | 'dscr' | 'fha' | 'cash';
   daysOnMarket?: number;
   priceReduced?: boolean;
+  /** The furniture & setup cost entered on the form. */
+  startupCosts?: number;
 }
 
 export default function OfferPriceSuggester({
@@ -34,6 +36,7 @@ export default function OfferPriceSuggester({
   loanType = 'conventional',
   daysOnMarket,
   priceReduced = false,
+  startupCosts = 15000,
 }: OfferPriceSuggesterProps) {
   
   const suggestions = useMemo(() => {
@@ -47,7 +50,6 @@ export default function OfferPriceSuggester({
       const propertyTaxRate = 0.012;
       const insuranceRate = 0.005;
       const closingCostRate = loanType === 'cash' ? 0.015 : 0.03;
-      const startupCosts = 15000;
       const effectiveMortgageRate = loanType === 'cash' ? 0 : 0.07;
 
       const A = projectedAnnualRevenue * (1 - managementRate - maintenanceRate) - utilitiesAnnual;
@@ -67,7 +69,6 @@ export default function OfferPriceSuggester({
       const propertyTaxRate = 0.012;
       const insuranceRate = 0.005;
       const closingCostRate = loanType === 'cash' ? 0.015 : 0.03;
-      const startupCosts = 15000;
 
       const downPayment = price * (downPaymentPercent / 100);
       const closingCosts = price * closingCostRate;
@@ -151,7 +152,7 @@ export default function OfferPriceSuggester({
         aggressive: ((listingPrice - aggressivePrice) / listingPrice * 100).toFixed(1),
       }
     };
-  }, [listingPrice, projectedAnnualRevenue, downPaymentPercent, interestRate, loanType, daysOnMarket, priceReduced]);
+  }, [listingPrice, projectedAnnualRevenue, downPaymentPercent, interestRate, loanType, daysOnMarket, priceReduced, startupCosts]);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-US', {

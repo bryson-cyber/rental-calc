@@ -23,6 +23,8 @@ interface MaxPurchasePriceCalculatorProps {
   downPaymentPercent?: number;
   interestRate?: number;
   loanType?: 'conventional' | 'dscr' | 'fha' | 'cash';
+  /** The furniture & setup cost entered on the form. */
+  startupCosts?: number;
 }
 
 export default function MaxPurchasePriceCalculator({
@@ -30,6 +32,7 @@ export default function MaxPurchasePriceCalculator({
   downPaymentPercent = 20,
   interestRate = 7,
   loanType = 'conventional',
+  startupCosts = 15000,
 }: MaxPurchasePriceCalculatorProps) {
   const [targetCoC, setTargetCoC] = useState(12);
 
@@ -43,7 +46,6 @@ export default function MaxPurchasePriceCalculator({
     const propertyTaxRate = 0.012; // 1.2% of purchase price
     const insuranceRate = 0.005; // 0.5% of purchase price
     const closingCostRate = loanType === 'cash' ? 0.015 : 0.03;
-    const startupCosts = 15000; // Furnishing estimate
 
     // We need to solve for purchase price where:
     // Cash-on-Cash Return = Annual Cash Flow / Total Cash Invested
@@ -134,7 +136,7 @@ export default function MaxPurchasePriceCalculator({
       isViable: maxPurchasePrice > 50000,
       message: maxPurchasePrice > 50000 ? "Viable investment" : "Revenue may be too low for this return target"
     };
-  }, [projectedAnnualRevenue, targetCoC, downPaymentPercent, interestRate, loanType]);
+  }, [projectedAnnualRevenue, targetCoC, downPaymentPercent, interestRate, loanType, startupCosts]);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -244,7 +246,7 @@ export default function MaxPurchasePriceCalculator({
                   </div>
                   <p className="text-xl font-bold text-[#0F172A]">{formatCurrency(calculations.totalCashNeeded)}</p>
                   <p className="text-xs text-slate-400 mt-1">
-                    {formatCurrency(calculations.downPayment)} down + {formatCurrency(calculations.closingCosts)} closing + $15k startup
+                    {formatCurrency(calculations.downPayment)} down + {formatCurrency(calculations.closingCosts)} closing + {formatCurrency(startupCosts)} setup
                   </p>
                 </div>
                 <div className="bg-white rounded-lg p-4 border border-slate-200">

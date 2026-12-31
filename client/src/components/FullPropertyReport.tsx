@@ -176,6 +176,8 @@ interface PurchaseScenario {
   propertyTax?: number;
   insurance?: number;
   closingCosts?: number;
+  /** Furniture & setup; reports made before Dec 31, 2026 have none and read as they did. */
+  startupCosts?: number;
 }
 
 interface HistoricalData {
@@ -740,6 +742,7 @@ export default function FullPropertyReport({ data, onBack, shareId, isSharedView
     propertyTax: purchase.propertyTax ?? purchase.property_tax,
     insurance: purchase.insurance,
     closingCosts: purchase.closingCosts ?? purchase.closing_costs,
+    startupCosts: purchase.startupCosts ?? purchase.startup_costs,
   } as PurchaseScenario : undefined;
 
   // Defensive fallback for market_data (older reports may not have it)
@@ -986,7 +989,7 @@ export default function FullPropertyReport({ data, onBack, shareId, isSharedView
   const rentalCalcs = useMemo(() => {
     if (!rental_arbitrage?.monthlyRent) return null;
     const rent = rental_arbitrage.monthlyRent;
-    const startup = rental_arbitrage.startupCosts || (8000 + property.bedrooms * 4000);
+    const startup = rental_arbitrage.startupCosts ?? (8000 + property.bedrooms * 4000);
     const monthlyRevenue = revenue_estimate.monthly;
     const operatingCosts = monthlyRevenue * 0.20;
     const monthlyProfit = monthlyRevenue - rent - operatingCosts;
@@ -1025,7 +1028,8 @@ export default function FullPropertyReport({ data, onBack, shareId, isSharedView
     const capRate = (noi / price) * 100;
     const annualCashFlow = revenue_estimate.annual - totalExpenses;
     const monthlyCashFlow = annualCashFlow / 12;
-    const totalCashNeeded = downPayment + (normalizedPurchase.closingCosts || price * 0.03);
+    const startup = normalizedPurchase.startupCosts || 0;
+    const totalCashNeeded = downPayment + (normalizedPurchase.closingCosts || price * 0.03) + startup;
     const cashOnCash = totalCashNeeded > 0 ? (annualCashFlow / totalCashNeeded) * 100 : 0;
     const dscr = annualMortgage > 0 ? noi / annualMortgage : Infinity;
     const breakEvenOccupancy = totalExpenses / (revenue_estimate.nightly * 365);
@@ -1034,7 +1038,7 @@ export default function FullPropertyReport({ data, onBack, shareId, isSharedView
       price, downPayment, downPct, loanAmount, monthlyMortgage, annualMortgage,
       operatingExpenses, propertyTax, insurance, totalExpenses,
       noi, capRate, annualCashFlow, monthlyCashFlow,
-      totalCashNeeded, cashOnCash, dscr, breakEvenOccupancy
+      startup, totalCashNeeded, cashOnCash, dscr, breakEvenOccupancy
     };
   }, [normalizedPurchase, revenue_estimate]);
 
@@ -2805,7 +2809,7 @@ export default function FullPropertyReport({ data, onBack, shareId, isSharedView
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 mb-6">
                 <StatCard label="Purchase Price" value={formatCurrency(purchaseCalcs.price)} icon={Home} tooltip="The estimated purchase price of the property based on comparable sales data or the value you provided." />
                 <StatCard label="Down Payment" value={formatCurrency(purchaseCalcs.downPayment)} sublabel={`${(purchaseCalcs.downPct * 100).toFixed(0)}%`} icon={Wallet} tooltip="The upfront cash you'd pay at closing. Investment properties typically require 20-25% down. A larger down payment means lower monthly mortgage payments." />
-                <StatCard label="Total Cash Needed" value={formatCurrency(purchaseCalcs.totalCashNeeded)} sublabel="Down + closing" icon={PiggyBank} tooltip="Your total out-of-pocket cost to close the deal — includes down payment plus closing costs (typically 2-5% of purchase price for inspections, title, appraisal, etc.)." />
+                <StatCard label="Total Cash Needed" value={formatCurrency(purchaseCalcs.totalCashNeeded)} sublabel={purchaseCalcs.startup ? "Down + closing + setup" : "Down + closing"} icon={PiggyBank} tooltip="Your total out-of-pocket cost to close the deal — includes down payment plus closing costs (typically 2-5% of purchase price for inspections, title, appraisal, etc.)." />
                 <StatCard label="Monthly Mortgage" value={purchaseCalcs.monthlyMortgage > 0 ? `${formatCurrency(purchaseCalcs.monthlyMortgage)}/mo` : 'Cash Purchase'} icon={Landmark} tooltip="Your monthly principal and interest payment on the mortgage loan. This is a fixed cost regardless of how many nights you book." />
               </div>
             </div>

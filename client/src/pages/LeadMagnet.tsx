@@ -6352,6 +6352,7 @@ export default function LeadMagnet() {
                   revenueScenarios={result.revenueScenarios}
                   historicalData={result.historicalData}
                   monthlyRent={globalMode === 'rent' ? (parseFloat(monthlyRent) || undefined) : undefined}
+                  startupCosts={furnitureCost.trim() === '' ? undefined : parseFloat(furnitureCost) || 0}
                   purchasePrice={globalMode === 'purchase' ? myProperty?.purchasePrice : undefined}
                   downPaymentPercent={myProperty?.downPaymentPercent}
                   interestRate={myProperty?.interestRate}

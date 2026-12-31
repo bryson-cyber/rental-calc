@@ -4500,7 +4500,7 @@ export function TeslaDashboard({ result, address, bedrooms, bathrooms, accommoda
     const downPayment = purchasePrice * (downPaymentPercent / 100);
     const loanAmount = purchasePrice - downPayment;
     const closingCosts = purchasePrice * 0.03; // 3% closing costs
-    const totalCashNeeded = downPayment + closingCosts;
+    const totalCashNeeded = downPayment + closingCosts + furnitureCost; // the setup cost entered on the form is cash in too
     
     // Monthly mortgage payment (P&I)
     const monthlyRate = interestRate / 100 / 12;
@@ -4548,7 +4548,7 @@ export function TeslaDashboard({ result, address, bedrooms, bathrooms, accommoda
       utilitiesExpense,
       monthlyAdditionalCosts,
     };
-  }, [mode, purchasePrice, headlineRevenue, expensePercent, downPaymentPercent, interestRate, loanType, effectiveOccupancy]);
+  }, [mode, purchasePrice, headlineRevenue, expensePercent, downPaymentPercent, interestRate, loanType, effectiveOccupancy, furnitureCost]);
   
   return (
     <div className="space-y-6">
@@ -4798,6 +4798,10 @@ export function TeslaDashboard({ result, address, bedrooms, bathrooms, accommoda
                   <span className="text-slate-500">Closing Costs (3%)</span>
                   <span className="font-medium">{formatCurrency(purchaseCalcs.closingCosts)}</span>
                 </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Furniture & Setup</span>
+                  <span className="font-medium">{formatCurrency(furnitureCost)}</span>
+                </div>
               </div>
               <div className="space-y-2">
                 <div className="flex justify-between">
@@ -4831,6 +4835,7 @@ export function TeslaDashboard({ result, address, bedrooms, bathrooms, accommoda
             projectedAnnualRevenue={effectiveRevenue.projected}
             downPaymentPercent={downPaymentPercent}
             interestRate={interestRate}
+            startupCosts={furnitureCost}
             loanType={loanType}
           />
           
@@ -4839,6 +4844,7 @@ export function TeslaDashboard({ result, address, bedrooms, bathrooms, accommoda
             projectedAnnualRevenue={effectiveRevenue.projected}
             downPaymentPercent={downPaymentPercent}
             interestRate={interestRate}
+            startupCosts={furnitureCost}
             loanType={loanType}
           />
           

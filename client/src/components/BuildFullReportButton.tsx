@@ -95,6 +95,9 @@ interface BuildFullReportButtonProps {
   // Rental arbitrage scenario
   monthlyRent?: number;
   
+  /** The furniture & setup cost entered on the form; without it the report estimates one from the bedrooms. */
+  startupCosts?: number;
+  
   // Purchase scenario
   purchasePrice?: number;
   downPaymentPercent?: number;
@@ -136,6 +139,7 @@ export function BuildFullReportButton({
   revenueScenarios,
   historicalData,
   monthlyRent,
+  startupCosts,
   purchasePrice,
   downPaymentPercent,
   interestRate,
@@ -288,7 +292,7 @@ export function BuildFullReportButton({
       if (includeRental && dialogMonthlyRent) {
         fullReportData.rental_arbitrage = {
           monthlyRent: parseFloat(dialogMonthlyRent),
-          startupCosts: 8000 + bedrooms * 4000,
+          startupCosts: startupCosts ?? 8000 + bedrooms * 4000,
         };
       }
       
@@ -300,6 +304,7 @@ export function BuildFullReportButton({
           interestRate: interestRate || 7,
           loanTerm: loanTerm || 30,
           loanType: (loanType as any) || 'conventional',
+          startupCosts,
         };
       }
       
